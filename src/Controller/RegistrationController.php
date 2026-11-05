@@ -20,8 +20,9 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
-use Symfony\Contracts\Translation\TranslatorInterface;
 use SymfonyCasts\Bundle\VerifyEmail\Exception\VerifyEmailExceptionInterface;
+
+use function Symfony\Component\Translation\t;
 
 class RegistrationController extends AbstractController
 {
@@ -63,7 +64,7 @@ class RegistrationController extends AbstractController
     }
 
     #[Route('/verify/email', name: 'app_verify_email')]
-    public function verifyUserEmail(Request $request, TranslatorInterface $translator, UserRepository $userRepository): Response
+    public function verifyUserEmail(Request $request, UserRepository $userRepository): Response
     {
         $id = $request->query->get('id');
 
@@ -81,12 +82,12 @@ class RegistrationController extends AbstractController
         try {
             $this->emailVerifier->handleEmailConfirmation($request, $user);
         } catch (VerifyEmailExceptionInterface $exception) {
-            $this->addFlash('error', $translator->trans($exception->getReason(), [], 'VerifyEmailBundle'));
+            $this->addFlash('error', t($exception->getReason(), [], 'VerifyEmailBundle'));
 
             return $this->redirectToRoute('app_home');
         }
 
-        $this->addFlash('success', $translator->trans('user.registration.flash.email_verified'));
+        $this->addFlash('success', t('user.registration.flash.email_verified'));
 
         return $this->redirectToRoute('app_home');
     }
@@ -94,24 +95,24 @@ class RegistrationController extends AbstractController
     #[Route('/verify/resend', name: 'app_verify_resend', methods: ['POST'])]
     #[IsGranted('IS_AUTHENTICATED')]
     #[IsCsrfTokenValid('verify_resend')]
-    public function resendVerification(#[CurrentUser] User $user, RateLimiterFactoryInterface $resendVerificationLimiter, TranslatorInterface $translator): Response
+    public function resendVerification(#[CurrentUser] User $user, RateLimiterFactoryInterface $resendVerificationLimiter): Response
     {
         if ($user->isVerified()) {
-            $this->addFlash('info', $translator->trans('user.registration.flash.email_already_verified'));
+            $this->addFlash('info', t('user.registration.flash.email_already_verified'));
 
             return $this->redirectToRoute('app_home');
         }
 
         $limiter = $resendVerificationLimiter->create((string) $user->getId());
         if (!$limiter->consume()->isAccepted()) {
-            $this->addFlash('warning', $translator->trans('user.registration.flash.email_resend_too_many'));
+            $this->addFlash('warning', t('user.registration.flash.email_resend_too_many'));
 
             return $this->redirectToRoute('app_home');
         }
 
         $this->emailVerifier->sendEmailConfirmation($user);
 
-        $this->addFlash('success', $translator->trans('user.registration.flash.email_resend_success'));
+        $this->addFlash('success', t('user.registration.flash.email_resend_success'));
 
         return $this->redirectToRoute('app_home');
     }
