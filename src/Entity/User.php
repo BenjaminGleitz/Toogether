@@ -130,6 +130,18 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Timesta
     }
 
     /**
+     * Adds a stored role, once. ROLE_USER is implicit (see getRoles()) and never needs to be stored.
+     */
+    public function addRole(string $role): static
+    {
+        if (!\in_array($role, $this->roles, true)) {
+            $this->roles[] = $role;
+        }
+
+        return $this;
+    }
+
+    /**
      * @see PasswordAuthenticatedUserInterface
      */
     public function getPassword(): ?string

@@ -30,6 +30,13 @@ final class UserTest extends EntityTestCase
         self::assertSame(['ROLE_USER'], $this->user()->setRoles(['ROLE_USER'])->getRoles());
     }
 
+    public function testAddRoleStoresTheRoleOnce(): void
+    {
+        $user = $this->user()->addRole('ROLE_ADMIN')->addRole('ROLE_ADMIN');
+
+        self::assertSame(['ROLE_ADMIN', 'ROLE_USER'], $user->getRoles());
+    }
+
     public function testFactoryHashesThePassword(): void
     {
         $user = UserFactory::createOne();
