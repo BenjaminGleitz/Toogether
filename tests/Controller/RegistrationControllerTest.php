@@ -116,10 +116,14 @@ final class RegistrationControllerTest extends WebTestCase
 
         // Move the expiry into the past and re-sign the URL the same way the bundle does,
         // so that only the expiry check fails (not the signature check)
-        $link = preg_replace('/expires=\d+/', 'expires='.(time() - 60), $this->getConfirmationLink());
-        self::assertIsString($link);
+        // (since verify-email-bundle 1.19 the signer also embeds its own "_expiration": strip it, then sign with the past expiry)
+        $expiredAt = time() - 60;
+        $link = $this->getConfirmationLink();
+        parse_str((string) parse_url($link, \PHP_URL_QUERY), $query);
+        unset($query['signature'], $query['_expiration']);
+        $query['expires'] = $expiredAt;
         $signer = new UriSigner(self::getContainer()->getParameter('kernel.secret'), 'signature');
-        $link = $signer->sign(preg_replace('/[&?]signature=[^&]+/', '', $link) ?? $link);
+        $link = $signer->sign(strtok($link, '?').'?'.http_build_query($query), $expiredAt);
 
         $this->client->request('GET', $link);
 
