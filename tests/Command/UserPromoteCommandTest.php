@@ -35,7 +35,7 @@ final class UserPromoteCommandTest extends KernelTestCase
         $this->tester->execute(['email' => self::EMAIL]);
 
         $this->tester->assertCommandIsSuccessful();
-        self::assertStringContainsString('is now an administrator', $this->tester->getDisplay());
+        self::assertStringContainsString('is now an administrator', $this->display());
         self::assertSame(['ROLE_ADMIN', 'ROLE_USER'], $this->reloadUser()->getRoles());
     }
 
@@ -56,7 +56,7 @@ final class UserPromoteCommandTest extends KernelTestCase
         $this->tester->execute(['email' => 'unknown@example.com']);
 
         self::assertSame(Command::FAILURE, $this->tester->getStatusCode());
-        self::assertStringContainsString('No user found', $this->tester->getDisplay());
+        self::assertStringContainsString('No user found', $this->display());
         self::assertNotContains('ROLE_ADMIN', $this->reloadUser()->getRoles());
     }
 
@@ -67,7 +67,7 @@ final class UserPromoteCommandTest extends KernelTestCase
         $this->tester->execute(['email' => self::EMAIL]);
 
         $this->tester->assertCommandIsSuccessful();
-        self::assertStringContainsString('already an administrator', $this->tester->getDisplay());
+        self::assertStringContainsString('already an administrator', $this->display());
         self::assertSame(['ROLE_ADMIN', 'ROLE_USER'], $this->reloadUser()->getRoles());
     }
 
@@ -76,6 +76,15 @@ final class UserPromoteCommandTest extends KernelTestCase
         $this->expectExceptionMessage('Not enough arguments (missing: "email")');
 
         $this->tester->execute([]);
+    }
+
+    /**
+     * SymfonyStyle wraps blocks to the terminal width (and prefixes each line with " ! "):
+     * collapse that so the assertions do not depend on the width of the terminal running the tests.
+     */
+    private function display(): string
+    {
+        return (string) preg_replace('/\s+(?:!\s+)?/', ' ', $this->tester->getDisplay());
     }
 
     private function reloadUser(): User
