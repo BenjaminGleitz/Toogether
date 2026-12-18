@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Factory;
 
 use App\Entity\City;
+use Symfony\Component\Intl\Countries;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
 /**
@@ -22,8 +23,9 @@ final class CityFactory extends PersistentObjectFactory
     protected function defaults(): array|callable
     {
         return [
-            'country' => CountryFactory::new(),
             'name' => mb_substr(self::faker()->unique()->city(), 0, 50),
+            // Picked from Intl (not Faker's own list) so that it always passes #[Assert\Country]
+            'countryCode' => self::faker()->randomElement(Countries::getCountryCodes()),
         ];
     }
 }

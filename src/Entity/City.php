@@ -12,8 +12,8 @@ use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: CityRepository::class)]
-#[ORM\UniqueConstraint(name: 'uniq_city_name_country', columns: ['name', 'country_id'])]
-#[UniqueEntity(fields: ['name', 'country'])]
+#[ORM\UniqueConstraint(name: 'uniq_city_name_country', columns: ['name', 'country_code'])]
+#[UniqueEntity(fields: ['name', 'countryCode'])]
 class City
 {
     #[ORM\Id]
@@ -26,10 +26,10 @@ class City
     #[Assert\Length(max: 50)]
     private ?string $name = null;
 
-    #[ORM\ManyToOne(inversedBy: 'cities')]
-    #[ORM\JoinColumn(nullable: false)]
-    #[Assert\NotNull]
-    private ?Country $country = null;
+    #[ORM\Column(length: 2)]
+    #[Assert\NotBlank]
+    #[Assert\Country]
+    private ?string $countryCode = null;
 
     /**
      * @var Collection<int, User>
@@ -59,14 +59,14 @@ class City
         return $this;
     }
 
-    public function getCountry(): ?Country
+    public function getCountryCode(): ?string
     {
-        return $this->country;
+        return $this->countryCode;
     }
 
-    public function setCountry(?Country $country): static
+    public function setCountryCode(?string $countryCode): static
     {
-        $this->country = $country;
+        $this->countryCode = $countryCode;
 
         return $this;
     }
