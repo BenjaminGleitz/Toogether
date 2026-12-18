@@ -52,7 +52,7 @@ Mappés en Doctrine avec `enumType`, affichés dans les formulaires avec `EnumTy
 | lastname | string | required |
 | gender | `Gender` | required |
 | birthdate | DateTimeImmutable | required, doit être dans le passé |
-| nationality | string | nullable |
+| nationality | string(2) | nullable, code pays ISO 3166-1 alpha-2 (`#[Assert\Country]`) |
 | description | text | nullable |
 | image | string | nullable (nom du fichier) |
 | createdAt | DateTimeImmutable | auto (Clock) |
@@ -83,7 +83,7 @@ Mappés en Doctrine avec `enumType`, affichés dans les formulaires avec `EnumTy
 - `creator` → ManyToOne → User (required)
 - `participants` → ManyToMany → User (côté propriétaire, table `event_user`)
 
-Le pays n'est **pas** stocké sur l'événement : il se lit via `event.city.country`.
+Le pays n'est **pas** stocké sur l'événement : il se lit via `event.city.countryCode`.
 
 ---
 
@@ -99,36 +99,41 @@ Le pays n'est **pas** stocké sur l'événement : il se lit via `event.city.coun
 
 ---
 
-### Country
-| Champ | Type | Contraintes |
-|---|---|---|
-| id | int | PK, auto |
-| name | string(50) | required |
-| countryCode | string(10) | required, unique (code ISO) |
-
-**Relations :**
-- `cities` → OneToMany → City
-
----
-
 ### City
 | Champ | Type | Contraintes |
 |---|---|---|
 | id | int | PK, auto |
 | name | string(50) | required |
+| countryCode | string(2) | required, code pays ISO 3166-1 alpha-2 (`#[Assert\Country]`) |
+
+Unicité sur (`name`, `countryCode`) : deux villes peuvent porter le même nom dans deux pays
+différents (Paris en France et aux États-Unis), pas dans le même.
 
 **Relations :**
-- `country` → ManyToOne → Country (required)
 - `events` → OneToMany → Event
 - `users` → OneToMany → User (en tant que `favoriteCity`)
+
+---
+
+### Pays (pas d'entité)
+
+Les pays ne sont pas stockés en base : `City.countryCode` et `User.nationality` contiennent un
+code ISO 3166-1 alpha-2 (`FR`, `BE`…), et la liste des pays comme leurs noms viennent de
+Symfony Intl. Les noms sont donc traduits dans toutes les langues sans rien stocker.
+
+- Affichage : `{{ city.countryCode|country_name }}` (`twig/intl-extra`), en PHP
+  `Countries::getName($code)`.
+- Formulaires : `CountryType` (liste des noms, enregistre le code). Pour choisir une ville ou
+  filtrer les événements, ne proposer que les pays qui ont des villes en base.
+- Filtre par pays : `WHERE city.country_code = :code`, sans jointure.
 
 ---
 
 ### Suppressions et intégrité
 
 - Pas d'`orphanRemoval` ni de cascade remove entre référentiels et événements.
-- On **ne peut pas supprimer** une Category ou une City qui a encore des événements, ni un
-  Country qui a encore des villes : le backoffice affiche une erreur.
+- On **ne peut pas supprimer** une Category ou une City qui a encore des événements : le
+  backoffice affiche une erreur.
 - Supprimer une City met `favoriteCity` à `NULL` pour les utilisateurs concernés
   (`onDelete: SET NULL`).
 - Supprimer un User n'est pas prévu dans cette version.
@@ -164,8 +169,8 @@ Un utilisateur dont l'email n'est pas vérifié peut se connecter et consulter, 
 rejoindre d'événement.
 
 ### Administrateur (ROLE_ADMIN)
-- **Backoffice** : CRUD complet sur Category, City, Country (généré avec `make:crud`, sous
-  `/admin`)
+- **Backoffice** : CRUD complet sur Category et City (généré avec `make:crud`, sous `/admin`).
+  Pas de CRUD des pays : la liste vient de Symfony Intl.
 
 ---
 
@@ -223,7 +228,7 @@ Toutes ces règles sont centralisées dans un **Voter** `EventVoter` (attributs 
 |---|---|
 | Anonyme | Accueil, détail événement, login, inscription, mot de passe oublié |
 | ROLE_USER | Toutes les pages utilisateur (création/participation : email vérifié) |
-| ROLE_ADMIN | Backoffice `/admin` (catégories, villes, pays) |
+| ROLE_ADMIN | Backoffice `/admin` (catégories, villes) |
 
 - Authentification par formulaire (`form_login`), remember me.
 - `login_throttling` activé (RateLimiter) contre le brute force.
@@ -239,7 +244,7 @@ Toutes ces règles sont centralisées dans un **Voter** `EventVoter` (attributs 
 
 - **Foundry** : une factory par entité (`UserFactory`, `EventFactory`, …), réutilisée par les
   fixtures et par les tests.
-- **Fixtures** de démo : pays, villes, catégories, quelques utilisateurs (dont un admin) et
+- **Fixtures** de démo : villes, catégories, quelques utilisateurs (dont un admin) et
   événements passés et futurs.
 - **Tests unitaires** : `EventVoter` (toutes les règles de participation), `Event::isClosed()`
   avec une `MockClock`.
@@ -272,8 +277,7 @@ templates/
 ├── admin/
 │   ├── index.html.twig
 │   ├── category/
-│   ├── city/
-│   └── country/
+│   └── city/
 └── email/
     └── confirmation_email.html.twig
 ```
@@ -285,6 +289,5 @@ templates/
 - Pagination de la liste d'événements (Doctrine Paginator ou Pagerfanta)
 - Filtres dynamiques avec UX Live Components, sélection de ville avec UX Autocomplete
 - Carte des événements avec UX Map (Leaflet), nécessite `latitude`/`longitude` sur City
-- Pays pré-remplis depuis Symfony Intl (`Countries::getNames()`)
 - Backoffice avec EasyAdmin à la place de `make:crud`
 - Notifications par email (rappel la veille, événement modifié/annulé)
